@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Jerb Capture",
+  "version": "1.0.0",
+  "description": "Save the LinkedIn or JobStreet job you are viewing to the Jerb Matcher sheet with one click.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "jerb-capture@local.extension",
+      "strict_min_version": "128.0"
+    }
+  },
+  "action": {
+    "default_title": "Capture this job",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "options_page": "options.html",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

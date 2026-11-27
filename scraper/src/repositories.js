@@ -6,8 +6,15 @@
 import { sheetRef } from './sheets.js';
 import { identitiesOf } from './identity.js';
 
-/** Same order as src/Config.gs JOB_COLUMNS (columns 1–7 are what the capture extension writes). */
+/** Same order as src/Config.gs JOB_COLUMNS (columns 1–9, written by both the scraper and the capture extension). */
 const JOB_ROW = ['capturedAt', 'url', 'jobId', 'workMode', 'company', 'location', 'description', 'title', 'source'];
+
+/** Header labels for the job sheet, in the same order as JOB_ROW. */
+export const JOB_HEADERS = ['Captured at', 'URL', 'Job ID', 'Work mode', 'Company', 'Location', 'Description', 'Title', 'Source'];
+
+/** Header labels for the Matches tab (must match RESULT_HEADERS in src/Config.gs). */
+export const MATCH_HEADERS = ['Job ID', 'Company', 'Location', 'Work mode', 'URL', 'Verdict', 'Match score',
+  'Summary', 'Matched requirements', 'Gaps', 'Dealbreakers', 'Resume tips', 'Analyzed at', 'Provider', 'Model'];
 
 const MAX_DESCRIPTION_CHARS = 20000; // the matcher trims to 12k; keep a little extra in the sheet
 
@@ -46,7 +53,7 @@ export class JobSheet {
   }
 }
 
-const COMPANY_HEADERS = ['Company', 'Careers URL', 'Title keywords (comma-separated, blank = any)',
+export const COMPANY_HEADERS = ['Company', 'Careers URL', 'Title keywords (comma-separated, blank = any)',
   'Location contains (blank = any)', 'Enabled'];
 
 /** The Companies tab: one careers page per row, editable from the sheet. */
@@ -75,7 +82,7 @@ export class CompaniesSheet {
   }
 }
 
-const LOG_HEADERS = ['Run at', 'Source', 'Found', 'New', 'Filtered out', 'Added', 'Problem'];
+export const LOG_HEADERS = ['Run at', 'Source', 'Found', 'New', 'Filtered out', 'Added', 'Problem'];
 
 /** The Scrape log tab: one row per source per run, so a silently broken source shows up. */
 export class ScrapeLog {

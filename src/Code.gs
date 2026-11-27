@@ -68,6 +68,7 @@ function onOpen() {
     .addItem('Turn on hourly auto-analyze', 'enableAutoAnalyze')
     .addItem('Turn off auto-analyze', 'disableAutoAnalyze')
     .addSeparator()
+    .addItem('Format job sheet', 'formatJobSheet')
     .addItem('Clear results', 'clearResults')
     .addToUi();
 }

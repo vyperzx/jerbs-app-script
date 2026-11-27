@@ -4,7 +4,7 @@ Jerb Matcher has two halves that never talk to each other directly. They share o
 
 | Half | Where it runs | Job |
 |---|---|---|
-| **Scraper** (`scraper/`) | Your Mac, on a schedule | Finds internship postings and adds them as rows to the job sheet |
+| **Scraper** (`scraper/`) | Your computer, on a schedule | Finds internship postings and adds them as rows to the job sheet |
 | **Matcher** (`src/`, Apps Script) | Google's servers, hourly | Sends each new row plus your resume to an LLM and writes a verdict to **Matches** |
 
 Because the sheet sits in the middle, either half can fail or be switched off without breaking the other.
@@ -15,7 +15,7 @@ Jobs you capture by hand with the browser extension go into the same sheet and a
  Browser extension ─────▶ │  Job sheet tab   (one row per job)                    │
    (manual capture)       │                                                       │
                           │  Companies tab   (careers pages you want checked)     │
- Scraper on your Mac ───▶ │  Scrape log tab  (one row per source per run)         │
+ Scraper (scheduled) ───▶ │  Scrape log tab  (one row per source per run)         │
    08:00 12:00 …          │                                                       │
                           │  Matches tab     (verdict per job)  ◀── Matcher       │
                           │  _Resume (hidden)                         (hourly)     │
@@ -31,10 +31,11 @@ Jobs you capture by hand with the browser extension go into the same sheet and a
 Only when you run it: `cd scraper && npm run scrape`, or `npm run scrape:dry` to see what it would add without
 writing anything.
 
-A schedule is optional. `npm run schedule:install` registers a macOS launchd job
-(`~/Library/LaunchAgents/com.jerbmatcher.scraper.plist`) that runs at 08:00, 12:00, 16:00 and 20:00.
-If the Mac is asleep at one of those times, it runs once on wake. Output goes to `scraper/logs/scrape.log`.
-`npm run schedule:remove` turns it off again.
+A schedule is optional. `npm run schedule:install:win` registers a Windows Task Scheduler job;
+`npm run schedule:install` registers a macOS launchd job
+(`~/Library/LaunchAgents/com.jerbmatcher.scraper.plist`). Both run at 08:00, 12:00, 16:00 and 20:00.
+If the computer is asleep at one of those times, the run happens once it wakes. Output goes to
+`scraper/logs/scrape.log`. `npm run schedule:remove:win` or `npm run schedule:remove` turns it off again.
 
 ### What one run does
 
@@ -54,6 +55,25 @@ If the Mac is asleep at one of those times, it runs once on wake. Output goes to
 
 The cheap filter (c) runs **before** fetching details (d), so jobs that are obviously wrong never cost a request.
 A run stops adding jobs once it reaches `maxNewJobsPerRun` (80). This caps how much the matcher has to analyze.
+
+### The capture server (browser extension)
+
+The Chrome extension in `extension/` doesn't write to the sheet itself. When you click its icon on a
+LinkedIn or JobStreet job page, it reads the page and posts plain values to a local server, which dedupes
+and appends the row.
+
+```
+  Browser tab (job page)  →  extension reads the DOM  →  POST http://127.0.0.1:8787/capture
+                              →  dedupe against the sheet  →  append row (or report duplicate)
+```
+
+- The server (`scraper/scripts/capture-server.js`) listens on `127.0.0.1` only, accepts JSON from browser
+  extensions, and never fetches arbitrary URLs. It runs via `npm run capture`, or at logon with
+  `npm run capture:install:win`. Logs go to `scraper/logs/capture.log`.
+- Reading the page DOM means capture works while you're logged into LinkedIn and behind JobStreet's
+  Cloudflare challenge — neither stops the extension.
+- Captures bypass the scraper's title and age filters (you already decided you want this job); only the
+  50-character description guard applies. Duplicates are detected with the same keys the scraper uses.
 
 ### The sources
 
@@ -127,7 +147,8 @@ The scraper only **appends** to the end of the job sheet. It never edits, clears
 | H | Title | `Intern, Software Engineer` |
 | I | Source | `JobStreet`, `LinkedIn`, `Careers (Workday)` |
 
-Columns A–G match what the browser extension writes. H and I are extra; rows from the extension leave them blank.
+Columns A–I are the same for both the scraper and the browser extension; the extension
+fills them all in one go, the scraper too (title and source come from the search result).
 
 ---
 
@@ -163,7 +184,7 @@ trimmed to 12,000 characters) and your resume, and must answer with:
 | **Verdict** | **Should apply** (meets most must-haves), **Stretch** (misses one or two), **Cannot apply** (fails a hard requirement) |
 | **Match score** | 0–100 |
 | **Summary** | 2–3 sentences explaining the verdict |
-| **Matched requirements / Gaps / Dealbreakers** | bullet lists |
+| **Matched requirements / Gaps / Dealbreakers** | bullet lists; **Dealbreakers** says `None` when nothing rules the candidate out |
 | **Resume tips** | up to 3 honest changes to make for this job |
 
 If the reply can't be read, or the API call fails, the row's verdict is **Error** with the reason in Summary.
@@ -192,6 +213,7 @@ Errored jobs count as "new" again, so the next run retries them.
 scraper/src/
   index.js            entry point: reads config + .env, builds the sources, runs everything
   scrape-service.js   the per-source loop: search → skip known → filter → detail → filter → append
+  capture.js          extension capture: normalize → compose → dedupe → append (server-side)
   sources/
     jobstreet.js      JobStreet search API + GraphQL details
     linkedin.js       LinkedIn guest endpoints
@@ -203,6 +225,15 @@ scraper/src/
   http.js             polite HTTP: gaps, retries, back-off on blocks
   llm.js              OpenAI-compatible client for reading careers pages
   text.js             HTML → text, "Posted 3 days ago" → date
+scraper/scripts/
+  capture-server.js   local HTTP server the extension posts to
+  capture-task.ps1    registers the JerbCaptureServer logon task (Windows)
+
+extension/
+  background.js       click handler: read page → POST → toast + badge
+  extract.js          reads the job page DOM (LinkedIn / JobStreet)
+  toast.js            on-page result toast
+  options.html/js     server URL, test connection, open sheet
 
 src/  (Apps Script)
   Code.gs             menu, hourly trigger, sidebar functions
@@ -221,9 +252,17 @@ cd scraper
 npm run scrape:dry                  # preview, writes nothing
 npm run scrape                      # run now
 npm run scrape -- --only=careers    # one source type: jobstreet, linkedin, careers
+npm run repair                      # fill missing work mode / company / location / description from the sources
+npm run format:sheet                # style + freeze + protect the job sheet headers
 tail -50 logs/scrape.log            # what the scheduled runs did
-SCRAPE_HOURS="9 18" npm run schedule:install   # change the schedule
-npm run schedule:remove             # stop the schedule
+npm run schedule:install:win        # Windows: 08:00, 12:00, 16:00, 20:00
+npm run schedule:remove:win         # Windows: stop the schedule
+SCRAPE_HOURS="9 18" npm run schedule:install   # macOS: change the schedule
+npm run schedule:remove             # macOS: stop the schedule
+npm run capture                     # start the capture server (for the extension)
+npm run capture:install:win         # Windows: run the capture server at logon
+npm run capture:remove:win          # Windows: stop it
+npm test                            # run the unit tests
 
 cd ..
 clasp push                          # upload Apps Script changes (src/) to the sheet

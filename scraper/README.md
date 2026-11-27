@@ -26,15 +26,22 @@ LinkedIn's terms disallow scraping. Keep its searches few, and the scraper never
    1. Go to https://console.cloud.google.com, create a project (any name), and enable the **Google Sheets API**.
    2. Go to **IAM & Admin → Service Accounts → Create service account**. Any name, no roles needed.
    3. Open it, then **Keys → Add key → JSON**. Save the file as `scraper/service-account.json`.
-   4. In the Sheet, click **Share** and add the service account's email (`…@….iam.gserviceaccount.com`) as **Editor**.
-3. **`.env`:** run `cp .env.example .env`, then fill in:
-   - `SHEET_ID`: the part of the sheet URL between `/d/` and `/edit`
-   - `JOB_SHEET_NAME`: the tab your extension writes to
-   - `LLM_API_KEY`: your OpenRouter key. Only needed for careers pages that aren't on a known job board.
-4. **Searches:** edit `config.json` (see below).
-5. **Test:** run `npm run scrape:dry` (prints what it would add; writes nothing), then `npm run scrape`.
-6. **Schedule:** `npm run schedule:install` runs it at 08:00, 12:00, 16:00 and 20:00.
-   Use `SCRAPE_HOURS="9 18" npm run schedule:install` for other hours, and `npm run schedule:remove` to stop.
+   4. With `npm run setup`, you do not need to share the sheet by hand; it adds the service account as Editor.
+3. **Bootstrap the sheet:** from `scraper/`, run `npm run setup` once (after `clasp login`; see the root README).
+   It creates or adopts the spreadsheet, attaches the Apps Script project, creates the tabs, shares the sheet
+   with the service account, writes `SHEET_ID` and `JOB_SHEET_NAME` into `scraper/.env`, and prints the URL.
+   `npm run setup:url` prints the URL again.
+   - Manual alternative: `cp .env.example .env`, fill in `SHEET_ID` and `JOB_SHEET_NAME`, then share the sheet
+     with the service account as Editor.
+4. **LLM key:** fill `LLM_API_KEY` in `scraper/.env`. The defaults use DeepSeek
+   (`LLM_BASE_URL=https://api.deepseek.com`, `LLM_MODEL=deepseek-chat`). OpenRouter, OpenAI and Anthropic
+   also work; change the URL and model to match.
+5. **Searches:** edit `config.json` (see below).
+6. **Test:** run `npm run scrape:dry` (prints what it would add; writes nothing), then `npm run scrape`.
+7. **Schedule:** `npm run schedule:install:win` on Windows (Task Scheduler) or `npm run schedule:install` on
+   macOS (launchd) runs it at 08:00, 12:00, 16:00 and 20:00.
+   Use `SCRAPE_HOURS="9 18" npm run schedule:install` on macOS for other hours, and
+   `npm run schedule:remove` / `npm run schedule:remove:win` to stop.
    The log is in `scraper/logs/scrape.log`.
 
 ## config.json
@@ -79,7 +86,31 @@ Some careers sites build their job list with JavaScript. The scraper can't read 
 ```bash
 npm run scrape -- --only=careers            # one source type: jobstreet, linkedin, careers
 npm run scrape:dry -- --only=jobstreet
+npm run repair                              # fill missing work mode / company / location / description from the sources
+npm run format:sheet                        # style + freeze + protect the job sheet headers
 ```
 
 Every run adds one row per source to the **Scrape log** tab. A source that keeps showing
 `0 results` has probably changed its site.
+
+## Capture server (for the browser extension)
+
+The `extension/` Chrome extension posts the job you are viewing to a small local server,
+which dedupes and appends it to the same job sheet.
+
+```bash
+npm run capture                 # start the server on http://127.0.0.1:8787
+npm run capture:install:win     # Windows: run it at logon (Task Scheduler)
+npm run capture:remove:win      # Windows: stop running it at logon
+npm test                        # unit tests (capture normalization, dedupe, queue)
+```
+
+- Listens on `127.0.0.1` only, accepts JSON from browser extensions, and never fetches
+  arbitrary URLs.
+- `capture:install:win` tries a Windows Scheduled Task; without an elevated shell it
+  falls back to a Startup-folder entry that starts the same hidden server at logon.
+- The port is configurable with `CAPTURE_PORT` in `.env`.
+- Logs to `scraper/logs/capture.log` (server) and `scraper/logs/capture-server.log`
+  (the logon task wrapper).
+- Captures bypass the scraper's title/age filters; only the 50-character description
+  guard applies. Duplicates are detected against the same keys the scraper uses.

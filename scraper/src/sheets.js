@@ -20,6 +20,46 @@ export class SheetsClient {
     return (d.sheets || []).map(s => s.properties.title);
   }
 
+  /** @return {{sheetId:number, title:string}[]} */
+  async sheetInfo() {
+    const d = await this.call_('GET', '', undefined, { fields: 'sheets.properties(sheetId,title)' });
+    return (d.sheets || []).map(s => ({ sheetId: s.properties.sheetId, title: s.properties.title }));
+  }
+
+  /** Delete whole rows (1-based row numbers) from a tab in one batch. */
+  async deleteRows(title, rowNumbers) {
+    const info = (await this.sheetInfo()).find(s => s.title === title);
+    if (!info) throw new Error('Tab "' + title + '" not found.');
+    const requests = [...new Set(rowNumbers)].sort((a, b) => b - a).map(n => ({
+      deleteDimension: { range: { sheetId: info.sheetId, dimension: 'ROWS', startIndex: n - 1, endIndex: n } },
+    }));
+    if (!requests.length) return;
+    await this.call_('POST', ':batchUpdate', { requests });
+  }
+
+  /** Run a spreadsheets.batchUpdate (formatting, banding, filters, protection…). */
+  async batchUpdate(requests) {
+    if (!requests.length) return;
+    return this.call_('POST', ':batchUpdate', { requests });
+  }
+
+  /** Sheet ids plus the formatting bits we need to re-apply idempotently. */
+  async sheetMeta() {
+    const d = await this.call_('GET', '', undefined, {
+      fields: 'sheets.properties(sheetId,title,index,gridProperties(rowCount)),sheets.bandedRanges(bandedRangeId),' +
+        'sheets.protectedRanges(protectedRangeId,description),sheets.basicFilter',
+    });
+    return (d.sheets || []).map(s => ({
+      sheetId: s.properties.sheetId,
+      title: s.properties.title,
+      index: s.properties.index,
+      rowCount: (s.properties.gridProperties && s.properties.gridProperties.rowCount) || 1000,
+      bandedRangeIds: (s.bandedRanges || []).map(b => b.bandedRangeId),
+      protectedRanges: (s.protectedRanges || []).map(p => ({ id: p.protectedRangeId, description: p.description })),
+      hasFilter: !!s.basicFilter,
+    }));
+  }
+
   async addSheet(title, headers) {
     await this.call_('POST', ':batchUpdate', { requests: [{ addSheet: { properties: { title } } }] });
     if (headers) await this.update(sheetRef(title) + '!A1', [headers]);

@@ -3,8 +3,8 @@
  */
 
 /**
- * Column layout of the job sheet (1-based). Columns 1–7 are written by the
- * Sheet Capture extension; title and source are added by scraper/ and may be blank.
+ * Column layout of the job sheet (1-based). Columns 1–9 are written by both the
+ * Sheet Capture extension and the scraper.
  */
 const JOB_COLUMNS = Object.freeze({
   capturedAt: 1,
@@ -17,6 +17,11 @@ const JOB_COLUMNS = Object.freeze({
   title: 8,
   source: 9,
 });
+
+/** Header labels for the job sheet, in JOB_COLUMNS order. */
+const JOB_HEADERS = Object.freeze([
+  'Captured at', 'URL', 'Job ID', 'Work mode', 'Company', 'Location', 'Description', 'Title', 'Source',
+]);
 
 const SHEET_NAMES = Object.freeze({
   results: 'Matches',

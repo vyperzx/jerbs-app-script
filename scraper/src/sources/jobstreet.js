@@ -9,6 +9,18 @@ import { htmlToText, clean } from '../text.js';
 const BASE = 'https://my.jobstreet.com';
 const PAGE_SIZE = 30;
 
+/** Work arrangement ("On-site"/"Hybrid"/"Remote") from a search item; the API nests it under data[].label.text. */
+function workModeOf(item) {
+  const wa = item && item.workArrangements;
+  if (!wa) return '';
+  if (typeof wa.displayText === 'string' && wa.displayText) return wa.displayText;
+  const list = Array.isArray(wa.data) ? wa.data : (Array.isArray(wa) ? wa : []);
+  return list
+    .map(w => (w && w.label && (w.label.text || w.label.label)) || '')
+    .filter(Boolean)
+    .join(', ');
+}
+
 const DETAILS_QUERY = `query jobDetails($jobId: ID!) {
   jobDetails(id: $jobId) {
     job {
@@ -47,7 +59,7 @@ export class JobStreetSearch {
         title: clean(j.title),
         company: clean(j.companyName || (j.advertiser && j.advertiser.description)),
         location: (j.locations || []).map(l => l.label).join(', '),
-        workMode: (j.workArrangements && j.workArrangements.displayText) || '',
+        workMode: workModeOf(j),
         postedAt: j.listingDate || '',
       }));
       if (items.length < PAGE_SIZE) break;

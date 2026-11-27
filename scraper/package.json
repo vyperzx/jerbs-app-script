@@ -8,10 +8,20 @@
     "node": ">=22.9"
   },
   "scripts": {
+    "setup": "node --env-file-if-exists=.env scripts/setup.js",
+    "setup:url": "node --env-file-if-exists=.env scripts/setup.js --url-only",
     "scrape": "node --env-file-if-exists=.env src/index.js",
     "scrape:dry": "node --env-file-if-exists=.env src/index.js --dry-run",
     "schedule:install": "sh scripts/schedule.sh install",
-    "schedule:remove": "sh scripts/schedule.sh remove"
+    "schedule:remove": "sh scripts/schedule.sh remove",
+    "schedule:install:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/schedule.ps1 install",
+    "schedule:remove:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/schedule.ps1 remove",
+    "capture": "node --env-file-if-exists=.env scripts/capture-server.js",
+    "capture:install:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/capture-task.ps1 install",
+    "capture:remove:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/capture-task.ps1 remove",
+    "repair": "node --env-file-if-exists=.env scripts/repair-sheet.js",
+    "format:sheet": "node --env-file-if-exists=.env scripts/format-sheet.js",
+    "test": "node --test"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

@@ -1,6 +1,12 @@
 {
-  "scriptId": "1ZByVn4WAAiGGAbPUBqs9HeGedsLNlzJNhv9Jqr2w1ORNZ52CmN3jHwvj",
+  "scriptId": "1nuObn5E3HJBp4m9MED4Cjq_W-V_IdETlI1GBnbyS1zV82Kzotnhf3cxd",
   "rootDir": "src",
-  "scriptExtensions": [".gs", ".js"],
-  "htmlExtensions": [".html"]
+  "scriptExtensions": [
+    ".gs",
+    ".js"
+  ],
+  "htmlExtensions": [
+    ".html"
+  ],
+  "parentId": "1iX1giO0x7hsR54t2sBaWl7V_X_-PD1BEzQeMyS7vkU0"
 }

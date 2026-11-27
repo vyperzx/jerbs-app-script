@@ -16,17 +16,49 @@ using DeepSeek, OpenAI, OpenRouter or Anthropic.
 | `appsscript.json` | Apps Script manifest |
 
 `scraper/` is a separate Node script that finds jobs on JobStreet, LinkedIn and company
-careers pages and adds them to the job sheet. See `scraper/README.md`. Turn on
+careers pages and adds them to the job sheet. See `scraper/README.md`. `extension/` is a
+Chrome extension that captures the job you are viewing with one click (see below). Turn on
 **Job Matcher → Turn on hourly auto-analyze** so new rows get analyzed automatically.
 See `HOW-IT-WORKS.md` for the full flow.
 
 ## One-time setup
 
+The fastest path is the bootstrap script. It creates (or adopts) the spreadsheet,
+attaches a bound Apps Script project, prepares the tabs, shares the sheet with the
+scraper's service account, writes `scraper/.env`, and prints the sheet URL.
+
 1. Install Node.js 22 or newer, then: `npm install -g @google/clasp`
 2. Turn on **Google Apps Script API** at https://script.google.com/home/usersettings
-3. `clasp login` (opens a browser; sign in with the Google account that owns the sheet)
-4. In the sheet: **Extensions → Apps Script → Project Settings (gear) → IDs → Script ID**.
-   Paste it into `.clasp.json` in place of `PASTE_YOUR_SCRIPT_ID_HERE`.
+3. `clasp login` (sign in with the Google account that will own the sheet)
+4. Create the scraper's Google service account key at `scraper/service-account.json`
+   (see `scraper/README.md`)
+5. `cd scraper && npm install && npm run setup`
+
+`npm run setup`:
+
+- reuses `.clasp.json` when its Script ID is bound to a sheet you can open;
+- otherwise creates a new spreadsheet and a bound Apps Script project (and pushes `src/`);
+- shares the sheet with the service account and creates the **Companies** and
+  **Scrape log** tabs;
+- writes `SHEET_ID` and `JOB_SHEET_NAME` to `scraper/.env`;
+- prints the spreadsheet URL. Run `npm run setup:url` to print it again.
+
+If the Script ID already exists and is bound, setup does **not** push. Compare first
+(run this in a temporary folder, not the repo, so `.clasp.json` is not overwritten):
+
+```bash
+clasp clone <scriptId> --rootDir src
+# compare the cloned src/ with this repo's src/
+```
+
+Then, back in the repo:
+
+```bash
+clasp push
+```
+
+If you prefer the manual path: paste the sheet's Script ID into `.clasp.json` in place
+of `PASTE_YOUR_SCRIPT_ID_HERE`.
 
 ## Daily use
 
@@ -39,6 +71,19 @@ clasp open-script     # open the project in the browser
 
 `clasp push` replaces the whole remote project, so any file that exists only in the
 online editor is deleted. Run `clasp pull` first if you've edited online.
+
+## Browser extension (one-click capture)
+
+Save the LinkedIn or JobStreet job you are looking at straight to the sheet:
+
+1. Start the local capture server: `cd scraper && npm run capture` (or install it to
+   start at logon with `npm run capture:install:win`).
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click
+   **Load unpacked**, and select the `extension/` folder.
+3. Open a job description page on LinkedIn or JobStreet and click the **Jerb Capture** icon.
+
+A toast and badge show the result: `OK` (added), `DUP` (already in the sheet) or `!`
+(failed). See `extension/README.md`.
 
 ## Git
 

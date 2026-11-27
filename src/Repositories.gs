@@ -151,7 +151,7 @@ class MatchResultRepository {
       failed ? r.error : r.summary,
       failed ? '' : list(r.matched),
       failed ? '' : list(r.gaps),
-      failed ? '' : list(r.dealbreakers),
+      failed ? '' : (r.dealbreakers && r.dealbreakers.length ? list(r.dealbreakers) : 'None'),
       failed ? '' : list(r.tips),
       new Date(),
       rec.provider,

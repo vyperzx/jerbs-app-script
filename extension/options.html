@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Jerb Capture options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Jerb Capture</h1>
+    <p class="muted">Saves the job you are viewing to the Jerb Matcher sheet.</p>
+
+    <label for="server-url">Capture server URL</label>
+    <input id="server-url" type="text" placeholder="http://127.0.0.1:8787" spellcheck="false">
+    <p class="muted">Run <code>npm run capture</code> in the <code>scraper</code> folder to start it.</p>
+
+    <div class="row">
+      <button id="save">Save</button>
+      <button id="test" class="secondary">Test connection</button>
+      <button id="open" class="secondary">Open sheet</button>
+    </div>
+
+    <p id="status" class="status" role="status"></p>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

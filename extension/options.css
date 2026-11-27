@@ -1,0 +1,80 @@
+body {
+  font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #1f2328;
+  background: #f6f8fa;
+  margin: 0;
+  padding: 24px;
+}
+
+main {
+  max-width: 440px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 10px;
+  padding: 24px;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+
+.muted {
+  color: #57606a;
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0 4px;
+}
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font: 14px/1.4 ui-monospace, Consolas, monospace;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+button {
+  padding: 8px 14px;
+  font: 600 14px/1.4 inherit;
+  border-radius: 6px;
+  border: 1px solid #1f6feb;
+  background: #1f6feb;
+  color: #fff;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #fff;
+  color: #1f6feb;
+}
+
+.status {
+  margin-top: 16px;
+  font-size: 13px;
+  min-height: 1.4em;
+}
+
+.status.ok { color: #1a7f37; }
+.status.error { color: #c62828; }
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  background: #eef1f4;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
