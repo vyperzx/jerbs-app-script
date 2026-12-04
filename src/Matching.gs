@@ -105,23 +105,25 @@ class JobMatchingService {
   /**
    * @param {{llm:LlmClient, prompts:MatchPromptBuilder, parser:MatchResultParser,
    *          results:MatchResultRepository, progress:ToastProgressReporter,
-   *          providerLabel:string, model:string, clock?:{now:function():number}}} deps
+   *          providerLabel:string, model:string, stop?:StopFlag,
+   *          clock?:{now:function():number}}} deps
    */
   constructor(deps) {
     this.d_ = deps;
     this.clock_ = deps.clock || { now: () => Date.now() };
   }
 
-  /** @return {{done:number, failed:number, remaining:number}} */
+  /** @return {{done:number, failed:number, remaining:number, stopped:boolean}} */
   run(jobs, resume) {
-    const { llm, prompts, parser, results, progress, providerLabel, model } = this.d_;
+    const { llm, prompts, parser, results, progress, providerLabel, model, stop } = this.d_;
     const started = this.clock_.now();
-    let done = 0, failed = 0;
+    let done = 0, failed = 0, stopped = false;
 
     progress.report('Analyzing ' + jobs.length + ' job(s) with ' + providerLabel + '…');
 
     for (let i = 0; i < jobs.length; i += MATCHING.parallelRequests) {
       if (this.clock_.now() - started > MATCHING.maxRuntimeMs) break;
+      if (stop && stop.requested()) { stopped = true; break; }
 
       const batch = jobs.slice(i, i + MATCHING.parallelRequests);
       const chats = batch.map(job => Object.assign(prompts.build(job, resume), {
@@ -140,6 +142,6 @@ class JobMatchingService {
       progress.report('Analyzed ' + (done + failed) + ' of ' + jobs.length + '…');
     }
 
-    return { done: done, failed: failed, remaining: jobs.length - done - failed };
+    return { done: done, failed: failed, remaining: jobs.length - done - failed, stopped: stopped };
   }
 }

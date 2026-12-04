@@ -1,17 +1,19 @@
 # Jerb Matcher
 
 Google Sheets add-on script that checks captured job descriptions against a resume
-using DeepSeek, OpenAI, OpenRouter or Anthropic.
+using DeepSeek, OpenAI, OpenRouter or Anthropic. It also writes a tailored version of
+the resume for each promising job and saves it as a Google Doc.
 
 ## Files (`src/`)
 
 | File | Role |
 |---|---|
 | `Code.gs` | Composition root: menu actions and sidebar functions |
-| `Config.gs` | Constants: column layout, batch size, verdicts |
+| `Config.gs` | Constants: column layout, batch size, verdicts, resume template |
 | `Llm.gs` | Provider contract, the four providers, `LlmClient` |
-| `Repositories.gs` | Settings, resume, job sheet and Matches sheet storage |
+| `Repositories.gs` | Settings, resume, job sheet, Matches sheet, Google Doc storage and template builder |
 | `Matching.gs` | Prompt builder, reply parser, `JobMatchingService` |
+| `Tailoring.gs` | Tailored-resume JSON prompt, parser, `ResumeTailoringService` |
 | `Sidebar.html` | Settings panel |
 | `appsscript.json` | Apps Script manifest |
 
@@ -20,6 +22,13 @@ careers pages and adds them to the job sheet. See `scraper/README.md`. `extensio
 Chrome extension that captures the job you are viewing with one click (see below). Turn on
 **Job Matcher → Turn on hourly auto-analyze** so new rows get analyzed automatically.
 See `HOW-IT-WORKS.md` for the full flow.
+
+The tailored Doc follows `resume-template.docx` (Calibri, section order and rules),
+configured in `Config.gs` (`RESUME_TEMPLATE`). That block also holds the fixed portfolio
+project and LinkedIn URL; edit those values to change the fixed content. Use
+**Job Matcher → Regenerate tailored resumes** to rebuild existing Docs after changing the
+template; the old Docs are moved to the trash and the **Tailored resume** links are replaced
+with the new ones.
 
 ## One-time setup
 

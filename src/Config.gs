@@ -38,11 +38,50 @@ const MATCHING = Object.freeze({
   temperature: 0.2,
 });
 
+const TAILORING = Object.freeze({
+  parallelRequests: 3,          // resumes written at the same time
+  maxOutputTokens: 3000,
+  temperature: 0.3,
+});
+
+/** Matches resume-template.docx: Calibri, letter page, tight margins, one page. */
+const RESUME_TEMPLATE = Object.freeze({
+  fontFamily: 'Calibri',
+  linkColor: '#1155cc',
+  pageWidth: 612,
+  pageHeight: 792,
+  margin: Object.freeze({ top: 16, bottom: 14, left: 36, right: 36 }),
+  nameFontSize: 13,
+  headlineFontSize: 13,
+  contactFontSize: 12,
+  headingFontSize: 11,
+  bodyFontSize: 10,
+  lineSpacing: 1,
+  headingSpacingBefore: 4,
+  headingSpacingAfter: 0,
+  linkedinUrl: 'https://www.linkedin.com/in/adam-zahari',
+  portfolio: Object.freeze({
+    name: 'Personal Portfolio Website',
+    url: 'https://adamzahari.dev',
+    description: 'Built a responsive personal portfolio using React, JavaScript, HTML, and CSS.',
+  }),
+});
+
+/** Apps Script allows 6 minutes; stop early enough to save and close cleanly. */
+const SCRIPT_SAFE_RUNTIME_MS = 5 * 60 * 1000;
+
+/** Document property set by the sidebar Stop button; long runs check it between batches. */
+const STOP_FLAG_PROPERTY = 'STOP_CURRENT_RUN';
+
 const RESULT_HEADERS = Object.freeze([
   'Job ID', 'Company', 'Location', 'Work mode', 'URL',
   'Verdict', 'Match score', 'Summary', 'Matched requirements',
   'Gaps', 'Dealbreakers', 'Resume tips', 'Analyzed at', 'Provider', 'Model',
+  'Tailored resume',
 ]);
+
+/** 1-based column in the Matches sheet that holds the tailored resume Doc URL. */
+const RESULT_LINK_COLUMN = 16;
 
 const VERDICTS = Object.freeze({
   shouldApply: 'Should apply',

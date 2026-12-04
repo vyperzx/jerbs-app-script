@@ -5,7 +5,7 @@ Jerb Matcher has two halves that never talk to each other directly. They share o
 | Half | Where it runs | Job |
 |---|---|---|
 | **Scraper** (`scraper/`) | Your computer, on a schedule | Finds internship postings and adds them as rows to the job sheet |
-| **Matcher** (`src/`, Apps Script) | Google's servers, hourly | Sends each new row plus your resume to an LLM and writes a verdict to **Matches** |
+| **Matcher** (`src/`, Apps Script) | Google's servers, hourly | Sends each new row plus your resume to an LLM, writes a verdict to **Matches**, and creates a tailored resume Doc for promising jobs |
 
 Because the sheet sits in the middle, either half can fail or be switched off without breaking the other.
 Jobs you capture by hand with the browser extension go into the same sheet and are treated the same way.
@@ -157,8 +157,14 @@ fills them all in one go, the scraper too (title and source come from the search
 ### When it runs
 
 - **Automatically:** after **Job Matcher → Turn on hourly auto-analyze**, a Google time trigger runs every hour.
-  It runs as you, so it uses your saved API key. Turn it off with **Turn off auto-analyze**.
+  It analyzes new jobs and then writes tailored resumes for promising matches. It runs as you, so it uses your
+  saved API key. Turn it off with **Turn off auto-analyze**.
 - **By hand:** **Analyze new jobs**, **Analyze selected rows**, or **Re-analyze all jobs** from the menu.
+  **Generate tailored resumes** processes the backlog or retries failed Docs.
+  **Regenerate tailored resumes** re-runs every Should apply / Stretch job, trashes the old Docs and
+  creates new ones.
+  **Stop current run** (menu, or the red button in Settings) makes a running analysis or tailoring
+  stop before its next batch, so it stops spending tokens. The batch already sent still finishes.
 
 ### What one run does
 
@@ -169,7 +175,12 @@ fills them all in one go, the scraper too (title and source come from the search
  3. Analyze in batches     5 jobs at a time, sent in parallel to the provider/model chosen in Settings
                            (DeepSeek, OpenAI, OpenRouter or Anthropic)
  4. Save                   one row per job in Matches; a re-analysis replaces that job's row
- 5. Stop at 5 minutes      Apps Script allows 6; anything left over is picked up by the next run
+                           and keeps its existing tailored-resume link
+ 5. Tailor resumes         for Should apply / Stretch results: the LLM returns structured resume
+                           JSON, the Doc template is rendered, and its URL goes in the Matches
+                           "Tailored resume" column
+ 6. Stop at 5 minutes      Apps Script allows 6; analysis gets priority, then tailoring, and
+                           anything left over is picked up by the next run
 ```
 
 The scheduled run takes a lock first, so two runs never overlap.
@@ -193,6 +204,41 @@ Errored jobs count as "new" again, so the next run retries them.
 > The prompt still judges like a full-time hire (e.g. years of experience). For internships it may be stricter than
 > it should be.
 
+### The tailored resume Doc
+
+After a job gets **Should apply** or **Stretch**, the same run sends the job, your original resume and that row's
+**Resume tips** to the LLM again. The reply is structured JSON: profile, education, experience, leadership,
+extracurricular activities, awards, languages and references. Sections and bullets are reordered and reworded,
+but the prompt forbids inventing employers, dates, skills, certifications or metrics.
+
+The Doc follows `resume-template.docx` (Calibri, letter page, tight margins, thin section rules) and is
+rendered from `RESUME_TEMPLATE` in `Config.gs`:
+
+- centered name, headline and contact line (email and LinkedIn are clickable);
+- section order: **PROFILE**, **EDUCATION**, **PROJECTS**, **WORKING EXPERIENCES**,
+  **LEADERSHIP EXPERIENCES**, **EXTRACURRICULAR ACTIVITIES**, **AWARDS/ CERTIFICATIONS**,
+  **LANGUAGES SKILLS**, **REFERENCES**;
+- three-column education rows, bold-italic job titles with right-aligned dates, and compact bullets;
+- date/text tables for leadership, extracurricular activities and awards;
+- fixed **PROJECTS** entry for `https://adamzahari.dev`;
+- compact **LANGUAGES SKILLS** row and two-column references.
+
+The prompt asks for a 3-sentence profile and at most 3 bullets per role so the result normally fits on
+one page; a second page is acceptable when the resume has too much relevant content.
+Edit the `RESUME_TEMPLATE` block to change the portfolio text, font/layout settings or LinkedIn URL.
+
+- The Doc is named `Resume – <Company> – <Title>` in the script owner's Drive.
+- Its URL is written to the **Tailored resume** column in Matches.
+- **Cannot apply** and **Error** jobs are skipped.
+- A failed first call writes `Failed: …` in that column; the next hourly run retries it.
+- Re-analyzing a job keeps its existing Doc link. Clear a link cell to have that job regenerated next run.
+- **Job Matcher → Generate tailored resumes** processes the backlog (or retries) immediately.
+- **Job Matcher → Regenerate tailored resumes** re-runs every Should apply / Stretch job, moves each old Doc to
+  the trash, creates a fresh Doc, and replaces the **Tailored resume** link with the new Doc. Missing Docs are
+  created, and the old Doc and link are kept if the LLM call or Doc write fails.
+
+Each qualifying job costs one extra LLM call and one Doc creation; regenerating also trashes the previous Doc.
+
 ---
 
 ## 3. Where things live
@@ -204,8 +250,10 @@ Errored jobs count as "new" again, so the next run retries them.
 | Google service account key | `scraper/service-account.json` | **no** |
 | Scraper run output | `scraper/logs/scrape.log` | **no** |
 | Companies to check | **Companies** tab in the sheet | — |
-| LLM provider, model, API key for matching | **Job Matcher → Settings** (key stored privately in your Google account) | — |
+| LLM provider, model, API key for matching and tailoring | **Job Matcher → Settings** (key stored privately in your Google account) | — |
 | Resume | **Job Matcher → Settings** (hidden `_Resume` tab) | — |
+| Fixed resume template content | `Config.gs` → `RESUME_TEMPLATE` | yes |
+| Tailored resume Docs | Your Google Drive; links in the Matches **Tailored resume** column | — |
 
 ### Code map
 
@@ -237,10 +285,11 @@ extension/
 
 src/  (Apps Script)
   Code.gs             menu, hourly trigger, sidebar functions
-  Matching.gs         prompt, reply parser, batch runner
+  Matching.gs         match prompt, reply parser, batch runner
+  Tailoring.gs        tailored-resume JSON prompt, parser, batch runner
   Llm.gs              the four LLM providers
-  Repositories.gs     settings, resume, job sheet, Matches
-  Config.gs           column layout, limits, verdict names
+  Repositories.gs     settings, resume, job sheet, Matches, Doc template builder
+  Config.gs           column layout, limits, verdict names, resume template
 ```
 
 ---
@@ -278,3 +327,7 @@ clasp push                          # upload Apps Script changes (src/) to the s
 | `Tab "…" not found` | `JOB_SHEET_NAME` in `.env` doesn't match the tab name | Copy the exact tab name |
 | `The caller does not have permission` | The sheet isn't shared with the service account | Share it with the `client_email` from `service-account.json` as Editor |
 | New rows never get a verdict | Auto-analyze is off, or there's no resume or key | Turn on auto-analyze; check Settings. Errors appear under Extensions → Apps Script → Executions |
+| Tailored resume column says `Failed: …` | The LLM reply or Doc creation failed | Run **Job Matcher → Generate tailored resumes** to retry immediately; otherwise the next hourly run retries |
+| Tailored resume column stays empty | The job is Cannot apply/Error, or you just added the feature | Run **Generate tailored resumes**; errors appear in the Apps Script execution log |
+| Existing Docs still use the old layout | Docs are only rewritten on request | Run **Job Matcher → Regenerate tailored resumes** |
+| `You do not have permission to call DocumentApp.create` | The script has not been authorized for Google Docs yet | Run any menu action once and accept the new permission prompt |

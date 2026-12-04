@@ -9,23 +9,41 @@
       "\\blatihan industri\\b",
       "\\bpractical (training|trainee|student)\\b"
     ],
-    "excludeTitle": []
+    "excludeTitle": [
+      "\\b(food|hygiene|manufacturing|production|chemist|chemistry|qc|laboratory)\\b"
+    ]
   },
 
-  "jobstreet": {
+ "jobstreet": {
     "enabled": true,
-    "maxPages": 2,
+    "maxPages": 1,
     "searches": [
-      { "keywords": "software engineer intern", "where": "Kuala Lumpur" },
-      { "keywords": "software engineer intern", "where": "Selangor" }
+      { "keywords": "QA intern", "location": "Kuala Lumpur" },
+      { "keywords": "QA intern", "location": "Selangor" },
+      { "keywords": "software testing intern", "location": "Kuala Lumpur" },
+      { "keywords": "software testing intern", "location": "Selangor" }
     ]
   },
 
   "linkedin": {
     "enabled": true,
-    "maxPages": 2,
+    "maxPages": 1,
     "searches": [
-      { "keywords": "software engineer intern", "location": "Malaysia", "params": { "f_E": "1" } }
+      {
+        "keywords": "QA intern",
+        "location": "Malaysia",
+        "params": { "f_E": "1" }
+      },
+      {
+        "keywords": "software testing intern",
+        "location": "Malaysia",
+        "params": { "f_E": "1" }
+      },
+      {
+        "keywords": "quality assurance intern",
+        "location": "Malaysia",
+        "params": { "f_E": "1" }
+      }
     ]
   },
 

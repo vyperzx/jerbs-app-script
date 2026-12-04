@@ -14,6 +14,7 @@
     button { padding: 7px 12px; border-radius: 4px; border: 1px solid #dadce0; background: #fff;
       cursor: pointer; font-size: 13px; white-space: nowrap; }
     button.primary { background: #1a73e8; color: #fff; border-color: #1a73e8; margin-top: 16px; width: 100%; }
+    button.stop { background: #d93025; color: #fff; border-color: #d93025; margin-top: 8px; width: 100%; }
     button:disabled { opacity: .6; cursor: default; }
     #status { margin-top: 10px; min-height: 18px; word-break: break-word; }
     .ok { color: #188038; } .err { color: #d93025; }
@@ -40,9 +41,11 @@
 
   <label for="resume">Your resume</label>
   <textarea id="resume" placeholder="Paste your resume as plain text…"></textarea>
-  <div class="hint">Open your PDF or Word resume, select all, copy and paste here.</div>
+  <div class="hint">Open your PDF or Word resume, select all, copy and paste here. Analyzed jobs also get a tailored Google Doc linked in the Matches tab.</div>
 
   <button class="primary" id="save" type="button">Save settings</button>
+  <button class="stop" id="stop" type="button">Stop current run</button>
+  <div class="hint">Stops before the next batch; the batch already sent still finishes.</div>
   <div id="status"></div>
 
   <script>
@@ -92,6 +95,15 @@
         })
         .withFailureHandler(e => { $('loadModels').disabled = false; status(e.message, 'err'); })
         .listModels($('provider').value, $('apiKey').value);
+    };
+
+    $('stop').onclick = () => {
+      $('stop').disabled = true;
+      status('Stopping…');
+      google.script.run
+        .withSuccessHandler(msg => { $('stop').disabled = false; status(msg, 'ok'); })
+        .withFailureHandler(e => { $('stop').disabled = false; status(e.message, 'err'); })
+        .stopCurrentRun();
     };
 
     $('save').onclick = () => {
